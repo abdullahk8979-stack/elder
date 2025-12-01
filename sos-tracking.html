@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOS Emergency Tracking - Elderly Care System</title>
+    <link rel="stylesheet" href="elderly-care-system.css">
+</head>
+<body>
+    <button class="mobile-menu-toggle" onclick="UIUtils.toggleSidebar()">☰</button>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">🏥 ECMS</div>
+        </div>
+        <nav>
+            <ul class="sidebar-nav">
+                <li class="sidebar-nav-item">
+                    <a href="elder-dashboard.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🏠</span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="medication.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">💊</span>
+                        <span>Medications</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="food-order.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🍽️</span>
+                        <span>Food Ordering</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="daily-checkin.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">✅</span>
+                        <span>Daily Check-in</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="sos-tracking.html" class="sidebar-nav-link active">
+                        <span class="sidebar-nav-icon">🚨</span>
+                        <span>Emergency SOS</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="#" onclick="DataManager.logout(); return false;" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🚪</span>
+                        <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h1 class="card-title">🚨 Emergency SOS Tracking</h1>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger mb-3">
+                        <span>🚨</span>
+                        <span><strong>Emergency Alert Active!</strong> Your location has been shared with caregivers and emergency services.</span>
+                    </div>
+
+                    <!-- Emergency Details -->
+                    <div class="card mb-2">
+                        <h3>Emergency Information</h3>
+                        <div id="emergencyDetails">
+                            <p>Loading emergency details...</p>
+                        </div>
+                    </div>
+
+                    <!-- Location Display -->
+                    <div class="card mb-2">
+                        <h3>📍 Your Location</h3>
+                        <div id="locationDisplay">
+                            <p>Loading location...</p>
+                        </div>
+                        <div style="background: var(--bg-primary); padding: var(--spacing-md); border-radius: var(--radius-md); margin-top: var(--spacing-sm);">
+                            <p><strong>Location Coordinates:</strong> <span id="coordinates"></span></p>
+                            <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                                This location has been automatically shared with your caregiver and emergency services.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Help is Coming -->
+                    <div class="card">
+                        <h3>🆘 Help is on the Way</h3>
+                        <p class="large-text">Your emergency alert has been received. Your caregiver and emergency services have been notified and are responding.</p>
+                        <div id="responseStatus">
+                            <p>Waiting for response...</p>
+                        </div>
+                    </div>
+
+                    <!-- Cancel Emergency Button -->
+                    <div class="text-center mt-3">
+                        <button class="btn btn-outline btn-large" onclick="cancelEmergency()">
+                            <span class="btn-icon">✓</span>
+                            Cancel Emergency (False Alarm)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="elderly-care-system.js"></script>
+    <script>
+        if (!Auth.requireAuth('elder')) {}
+
+        let emergencyId = null;
+        let locationInterval = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadEmergencyDetails();
+            updateLocation();
+            // Update location every 5 seconds
+            locationInterval = setInterval(updateLocation, 5000);
+        });
+
+        function loadEmergencyDetails() {
+            const user = DataManager.getCurrentUser();
+            const data = DataManager.getData();
+            const activeEmergencies = data.emergencies.filter(e => 
+                e.elderId === user.id && e.status === 'active'
+            );
+
+            const container = document.getElementById('emergencyDetails');
+            const responseContainer = document.getElementById('responseStatus');
+
+            if (activeEmergencies.length > 0) {
+                const emergency = activeEmergencies[0];
+                emergencyId = emergency.id;
+
+                container.innerHTML = `
+                    <p><strong>Alert Type:</strong> ${emergency.type}</p>
+                    <p><strong>Time Triggered:</strong> ${new Date(emergency.timestamp).toLocaleString()}</p>
+                    <p><strong>Status:</strong> <span class="badge badge-danger">Active</span></p>
+                `;
+
+                if (emergency.respondedBy) {
+                    responseContainer.innerHTML = `
+                        <div class="alert alert-success">
+                            <span>✓</span>
+                            <span>Response received! Caregiver is on the way.</span>
+                        </div>
+                    `;
+                } else {
+                    responseContainer.innerHTML = `
+                        <div class="alert alert-warning">
+                            <span>⏳</span>
+                            <span>Waiting for caregiver response...</span>
+                        </div>
+                    `;
+                }
+            } else {
+                container.innerHTML = '<p>No active emergency alerts.</p>';
+                responseContainer.innerHTML = '<p>No active emergency.</p>';
+            }
+        }
+
+        function updateLocation() {
+            const user = DataManager.getCurrentUser();
+            const data = DataManager.getData();
+            const elder = data.elders.find(e => e.id === user.id);
+            
+            if (elder && elder.location) {
+                // Update location with small random variation (simulating GPS movement)
+                elder.location = LocationService.getCurrentLocation();
+                DataManager.saveData(data);
+
+                document.getElementById('coordinates').textContent = 
+                    LocationService.formatLocation(elder.location);
+                
+                document.getElementById('locationDisplay').innerHTML = `
+                    <div style="background: var(--accent-green); color: white; padding: var(--spacing-md); border-radius: var(--radius-md); text-align: center;">
+                        <span style="font-size: 2rem;">📍</span>
+                        <p style="font-size: 1.2rem; margin-top: var(--spacing-xs);">Location Updated</p>
+                    </div>
+                `;
+            }
+        }
+
+        function cancelEmergency() {
+            if (!confirm('Are you sure this was a false alarm? This will cancel the emergency alert.')) {
+                return;
+            }
+
+            if (locationInterval) {
+                clearInterval(locationInterval);
+            }
+
+            const user = DataManager.getCurrentUser();
+            const data = DataManager.getData();
+            const emergency = data.emergencies.find(e => e.id === emergencyId);
+            
+            if (emergency) {
+                emergency.status = 'cancelled';
+                emergency.cancelledAt = new Date().toISOString();
+                DataManager.saveData(data);
+            }
+
+            UIUtils.showAlert('Emergency alert cancelled.', 'info');
+            setTimeout(() => {
+                window.location.href = 'elder-dashboard.html';
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
+

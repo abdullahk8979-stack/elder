@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Ordering - Elderly Care System</title>
+    <link rel="stylesheet" href="elderly-care-system.css">
+</head>
+<body>
+    <button class="mobile-menu-toggle" onclick="UIUtils.toggleSidebar()">☰</button>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">🏥 ECMS</div>
+        </div>
+        <nav>
+            <ul class="sidebar-nav">
+                <li class="sidebar-nav-item">
+                    <a href="elder-dashboard.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🏠</span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="medication.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">💊</span>
+                        <span>Medications</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="food-order.html" class="sidebar-nav-link active">
+                        <span class="sidebar-nav-icon">🍽️</span>
+                        <span>Food Ordering</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="daily-checkin.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">✅</span>
+                        <span>Daily Check-in</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="sos-tracking.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🚨</span>
+                        <span>Emergency SOS</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="#" onclick="DataManager.logout(); return false;" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🚪</span>
+                        <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h1 class="card-title">🍽️ Food Ordering</h1>
+                </div>
+                <div class="card-body">
+                    <p class="large-text mb-2">Order your meals for today. Select from the available options below.</p>
+                    
+                    <!-- Meal Options -->
+                    <div class="grid grid-2 mb-3">
+                        <div class="card">
+                            <h3>🌅 Breakfast</h3>
+                            <div id="breakfastOptions"></div>
+                        </div>
+                        <div class="card">
+                            <h3>🌞 Lunch</h3>
+                            <div id="lunchOptions"></div>
+                        </div>
+                        <div class="card">
+                            <h3>🌙 Dinner</h3>
+                            <div id="dinnerOptions"></div>
+                        </div>
+                        <div class="card">
+                            <h3>🥤 Beverages</h3>
+                            <div id="beverageOptions"></div>
+                        </div>
+                    </div>
+
+                    <!-- Selected Items -->
+                    <div class="card mb-2">
+                        <h3>Selected Items</h3>
+                        <div id="selectedItems">
+                            <p>No items selected yet.</p>
+                        </div>
+                        <button class="btn btn-success btn-block btn-large mt-2" onclick="submitOrder()">
+                            <span class="btn-icon">✓</span>
+                            Submit Order
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="elderly-care-system.js"></script>
+    <script>
+        if (!Auth.requireAuth('elder')) {}
+
+        // Available meal options
+        const mealOptions = {
+            breakfast: [
+                { id: 1, name: 'Oatmeal with Fruits', category: 'breakfast' },
+                { id: 2, name: 'Scrambled Eggs & Toast', category: 'breakfast' },
+                { id: 3, name: 'Pancakes with Syrup', category: 'breakfast' },
+                { id: 4, name: 'Cereal with Milk', category: 'breakfast' }
+            ],
+            lunch: [
+                { id: 5, name: 'Grilled Chicken & Rice', category: 'lunch' },
+                { id: 6, name: 'Vegetable Soup', category: 'lunch' },
+                { id: 7, name: 'Fish Curry & Vegetables', category: 'lunch' },
+                { id: 8, name: 'Pasta with Sauce', category: 'lunch' }
+            ],
+            dinner: [
+                { id: 9, name: 'Steamed Fish & Veggies', category: 'dinner' },
+                { id: 10, name: 'Chicken Salad', category: 'dinner' },
+                { id: 11, name: 'Vegetable Stir Fry', category: 'dinner' },
+                { id: 12, name: 'Soup & Bread', category: 'dinner' }
+            ],
+            beverages: [
+                { id: 13, name: 'Water', category: 'beverage' },
+                { id: 14, name: 'Orange Juice', category: 'beverage' },
+                { id: 15, name: 'Tea', category: 'beverage' },
+                { id: 16, name: 'Coffee', category: 'beverage' }
+            ]
+        };
+
+        let selectedItems = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMealOptions();
+        });
+
+        function loadMealOptions() {
+            // Load breakfast options
+            document.getElementById('breakfastOptions').innerHTML = mealOptions.breakfast.map(item => `
+                <label style="display: block; padding: var(--spacing-sm); margin-bottom: var(--spacing-xs); background: var(--bg-primary); border-radius: var(--radius-md); cursor: pointer;">
+                    <input type="checkbox" value="${item.id}" onchange="toggleItem(${item.id}, '${item.name}')" style="margin-right: var(--spacing-xs);">
+                    ${item.name}
+                </label>
+            `).join('');
+
+            // Load lunch options
+            document.getElementById('lunchOptions').innerHTML = mealOptions.lunch.map(item => `
+                <label style="display: block; padding: var(--spacing-sm); margin-bottom: var(--spacing-xs); background: var(--bg-primary); border-radius: var(--radius-md); cursor: pointer;">
+                    <input type="checkbox" value="${item.id}" onchange="toggleItem(${item.id}, '${item.name}')" style="margin-right: var(--spacing-xs);">
+                    ${item.name}
+                </label>
+            `).join('');
+
+            // Load dinner options
+            document.getElementById('dinnerOptions').innerHTML = mealOptions.dinner.map(item => `
+                <label style="display: block; padding: var(--spacing-sm); margin-bottom: var(--spacing-xs); background: var(--bg-primary); border-radius: var(--radius-md); cursor: pointer;">
+                    <input type="checkbox" value="${item.id}" onchange="toggleItem(${item.id}, '${item.name}')" style="margin-right: var(--spacing-xs);">
+                    ${item.name}
+                </label>
+            `).join('');
+
+            // Load beverage options
+            document.getElementById('beverageOptions').innerHTML = mealOptions.beverages.map(item => `
+                <label style="display: block; padding: var(--spacing-sm); margin-bottom: var(--spacing-xs); background: var(--bg-primary); border-radius: var(--radius-md); cursor: pointer;">
+                    <input type="checkbox" value="${item.id}" onchange="toggleItem(${item.id}, '${item.name}')" style="margin-right: var(--spacing-xs);">
+                    ${item.name}
+                </label>
+            `).join('');
+        }
+
+        function toggleItem(id, name) {
+            const checkbox = event.target;
+            if (checkbox.checked) {
+                selectedItems.push({ id, name });
+            } else {
+                selectedItems = selectedItems.filter(item => item.id !== id);
+            }
+            updateSelectedItems();
+        }
+
+        function updateSelectedItems() {
+            const container = document.getElementById('selectedItems');
+            if (selectedItems.length === 0) {
+                container.innerHTML = '<p>No items selected yet.</p>';
+            } else {
+                container.innerHTML = `
+                    <ul style="list-style: none; padding: 0;">
+                        ${selectedItems.map(item => `
+                            <li style="padding: var(--spacing-sm); background: var(--bg-primary); border-radius: var(--radius-md); margin-bottom: var(--spacing-xs);">
+                                ${item.name}
+                            </li>
+                        `).join('')}
+                    </ul>
+                `;
+            }
+        }
+
+        function submitOrder() {
+            if (selectedItems.length === 0) {
+                UIUtils.showAlert('Please select at least one item', 'warning');
+                return;
+            }
+
+            const user = DataManager.getCurrentUser();
+            DataManager.addFoodOrder(user.id, selectedItems);
+            
+            UIUtils.showAlert('Food order submitted successfully!', 'success');
+            
+            setTimeout(() => {
+                window.location.href = 'elder-dashboard.html';
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
+

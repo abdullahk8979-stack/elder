@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Check-in - Elderly Care System</title>
+    <link rel="stylesheet" href="elderly-care-system.css">
+</head>
+<body>
+    <button class="mobile-menu-toggle" onclick="UIUtils.toggleSidebar()">☰</button>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">🏥 ECMS</div>
+        </div>
+        <nav>
+            <ul class="sidebar-nav">
+                <li class="sidebar-nav-item">
+                    <a href="elder-dashboard.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🏠</span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="medication.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">💊</span>
+                        <span>Medications</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="food-order.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🍽️</span>
+                        <span>Food Ordering</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="daily-checkin.html" class="sidebar-nav-link active">
+                        <span class="sidebar-nav-icon">✅</span>
+                        <span>Daily Check-in</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="sos-tracking.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🚨</span>
+                        <span>Emergency SOS</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="#" onclick="DataManager.logout(); return false;" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🚪</span>
+                        <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h1 class="card-title">✅ Daily Health Check-in</h1>
+                </div>
+                <div class="card-body">
+                    <p class="large-text mb-3">How are you feeling today? Let your caregiver know your status.</p>
+                    
+                    <!-- Check-in Status Options -->
+                    <div class="grid grid-2 mb-3">
+                        <button class="btn btn-success btn-large" style="padding: var(--spacing-xl);" onclick="submitCheckIn('ok')">
+                            <span style="font-size: 3rem; display: block; margin-bottom: var(--spacing-sm);">👍</span>
+                            <span style="font-size: 1.5rem;">I'm OK</span>
+                        </button>
+                        <button class="btn btn-warning btn-large" style="padding: var(--spacing-xl);" onclick="showSymptomForm()">
+                            <span style="font-size: 3rem; display: block; margin-bottom: var(--spacing-sm);">🤒</span>
+                            <span style="font-size: 1.5rem;">Report Symptoms</span>
+                        </button>
+                    </div>
+
+                    <!-- Symptom Report Form (Hidden by default) -->
+                    <div id="symptomForm" class="card" style="display: none;">
+                        <h3>Report Your Symptoms</h3>
+                        <div class="form-group">
+                            <label class="form-label">What symptoms are you experiencing?</label>
+                            <textarea class="form-textarea" id="symptomText" placeholder="Describe how you're feeling..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Severity Level</label>
+                            <select class="form-select" id="severityLevel">
+                                <option value="mild">Mild - Minor discomfort</option>
+                                <option value="moderate">Moderate - Noticeable symptoms</option>
+                                <option value="severe">Severe - Significant discomfort</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-warning btn-block" onclick="submitSymptomReport()">
+                            <span class="btn-icon">📤</span>
+                            Submit Report
+                        </button>
+                        <button class="btn btn-outline btn-block mt-1" onclick="hideSymptomForm()">
+                            Cancel
+                        </button>
+                    </div>
+
+                    <!-- Previous Check-in Status -->
+                    <div class="card mt-3">
+                        <h3>Recent Check-ins</h3>
+                        <div id="checkInHistory">
+                            <p>Loading history...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="elderly-care-system.js"></script>
+    <script>
+        if (!Auth.requireAuth('elder')) {}
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCheckInHistory();
+        });
+
+        function submitCheckIn(status) {
+            const user = DataManager.getCurrentUser();
+            DataManager.submitDailyCheckIn(user.id, status);
+            UIUtils.showAlert('Check-in submitted successfully!', 'success');
+            setTimeout(() => {
+                window.location.href = 'elder-dashboard.html';
+            }, 1500);
+        }
+
+        function showSymptomForm() {
+            document.getElementById('symptomForm').style.display = 'block';
+        }
+
+        function hideSymptomForm() {
+            document.getElementById('symptomForm').style.display = 'none';
+        }
+
+        function submitSymptomReport() {
+            const symptomText = document.getElementById('symptomText').value;
+            const severity = document.getElementById('severityLevel').value;
+            
+            if (!symptomText.trim()) {
+                UIUtils.showAlert('Please describe your symptoms', 'warning');
+                return;
+            }
+
+            const user = DataManager.getCurrentUser();
+            const status = `symptoms_${severity}: ${symptomText}`;
+            DataManager.submitDailyCheckIn(user.id, status, symptomText);
+            
+            UIUtils.showAlert('Symptom report submitted. Your caregiver will be notified.', 'success');
+            setTimeout(() => {
+                window.location.href = 'elder-dashboard.html';
+            }, 2000);
+        }
+
+        function loadCheckInHistory() {
+            const user = DataManager.getCurrentUser();
+            const data = DataManager.getData();
+            const elder = data.elders.find(e => e.id === user.id);
+            const container = document.getElementById('checkInHistory');
+
+            if (elder && elder.dailyCheckIn && elder.dailyCheckIn.date) {
+                const checkIn = elder.dailyCheckIn;
+                const statusClass = checkIn.status === 'ok' ? 'badge-success' : 'badge-warning';
+                
+                container.innerHTML = `
+                    <div style="padding: var(--spacing-md); background: var(--bg-primary); border-radius: var(--radius-md);">
+                        <p><strong>Date:</strong> ${UIUtils.formatDate(checkIn.date)}</p>
+                        <p><strong>Status:</strong> <span class="badge ${statusClass}">${checkIn.status}</span></p>
+                        ${checkIn.symptoms ? `<p><strong>Symptoms:</strong> ${checkIn.symptoms}</p>` : ''}
+                    </div>
+                `;
+            } else {
+                container.innerHTML = '<p>No previous check-ins found.</p>';
+            }
+        }
+    </script>
+</body>
+</html>
+

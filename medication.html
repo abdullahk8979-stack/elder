@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medication Reminders - Elderly Care System</title>
+    <link rel="stylesheet" href="elderly-care-system.css">
+</head>
+<body>
+    <button class="mobile-menu-toggle" onclick="UIUtils.toggleSidebar()">☰</button>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">🏥 ECMS</div>
+        </div>
+        <nav>
+            <ul class="sidebar-nav">
+                <li class="sidebar-nav-item">
+                    <a href="elder-dashboard.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🏠</span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="medication.html" class="sidebar-nav-link active">
+                        <span class="sidebar-nav-icon">💊</span>
+                        <span>Medications</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="food-order.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🍽️</span>
+                        <span>Food Ordering</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="daily-checkin.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">✅</span>
+                        <span>Daily Check-in</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="sos-tracking.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🚨</span>
+                        <span>Emergency SOS</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="#" onclick="DataManager.logout(); return false;" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🚪</span>
+                        <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h1 class="card-title">💊 Medication Schedule</h1>
+                </div>
+                <div class="card-body">
+                    <p class="large-text mb-2">Your daily medication schedule. Mark medications as taken when you take them.</p>
+                    <div id="medicationSchedule"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="elderly-care-system.js"></script>
+    <script>
+        if (!Auth.requireAuth('elder')) {}
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMedications();
+        });
+
+        function loadMedications() {
+            const user = DataManager.getCurrentUser();
+            const data = DataManager.getData();
+            const elder = data.elders.find(e => e.id === user.id);
+            const container = document.getElementById('medicationSchedule');
+
+            if (!elder || !elder.medications || elder.medications.length === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-info">
+                        <span>ℹ</span>
+                        <span>No medications scheduled. Contact your caregiver to add medications.</span>
+                    </div>
+                `;
+                return;
+            }
+
+            // Sort medications by time
+            const sorted = [...elder.medications].sort((a, b) => {
+                const timeA = parseInt(a.time.replace(':', ''));
+                const timeB = parseInt(b.time.replace(':', ''));
+                return timeA - timeB;
+            });
+
+            container.innerHTML = sorted.map(med => {
+                const takenClass = med.taken ? 'badge-success' : 'badge-warning';
+                const takenText = med.taken ? 'Taken ✓' : 'Pending';
+                const buttonDisabled = med.taken ? 'disabled' : '';
+                
+                return `
+                    <div class="card" style="margin-bottom: var(--spacing-md);">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="flex: 1;">
+                                <h3 style="margin-bottom: var(--spacing-xs);">${med.name}</h3>
+                                <p style="color: var(--text-secondary);">
+                                    <span class="btn-icon">⏰</span>
+                                    Scheduled: ${med.time}
+                                </p>
+                                ${med.taken && med.takenAt ? `
+                                    <p style="color: var(--success); margin-top: var(--spacing-xs);">
+                                        ✓ Taken at ${new Date(med.takenAt).toLocaleTimeString()}
+                                    </p>
+                                ` : ''}
+                            </div>
+                            <div style="text-align: right;">
+                                <span class="badge ${takenClass}">${takenText}</span>
+                                <br><br>
+                                <button 
+                                    class="btn btn-success" 
+                                    ${buttonDisabled}
+                                    onclick="markMedicationTaken(${med.id})"
+                                    style="min-width: 120px;"
+                                >
+                                    <span class="btn-icon">✓</span>
+                                    Mark Taken
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function markMedicationTaken(medicationId) {
+            const user = DataManager.getCurrentUser();
+            DataManager.markMedicationTaken(user.id, medicationId);
+            UIUtils.showAlert('Medication marked as taken!', 'success');
+            loadMedications();
+        }
+    </script>
+</body>
+</html>
+

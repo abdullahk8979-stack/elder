@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elder Dashboard - Elderly Care System</title>
+    <link rel="stylesheet" href="elderly-care-system.css">
+</head>
+<body>
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" onclick="UIUtils.toggleSidebar()">☰</button>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">🏥 ECMS</div>
+        </div>
+        <nav>
+            <ul class="sidebar-nav">
+                <li class="sidebar-nav-item">
+                    <a href="elder-dashboard.html" class="sidebar-nav-link active">
+                        <span class="sidebar-nav-icon">🏠</span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="medication.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">💊</span>
+                        <span>Medications</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="food-order.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🍽️</span>
+                        <span>Food Ordering</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="daily-checkin.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">✅</span>
+                        <span>Daily Check-in</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="sos-tracking.html" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🚨</span>
+                        <span>Emergency SOS</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="#" onclick="DataManager.logout(); return false;" class="sidebar-nav-link">
+                        <span class="sidebar-nav-icon">🚪</span>
+                        <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Welcome Header -->
+            <div class="card mb-3">
+                <h1 class="extra-large-text">Welcome, <span id="elderName">Elder</span>! 👴</h1>
+                <p class="large-text">Today is <span id="currentDate"></span></p>
+            </div>
+
+            <!-- Emergency SOS Section -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h2 class="card-title">🚨 Emergency SOS</h2>
+                </div>
+                <div class="card-body text-center">
+                    <p class="large-text mb-2">Need immediate help? Press the button below</p>
+                    <button class="sos-button" onclick="triggerSOS()">
+                        <span style="font-size: 3rem;">🚨</span>
+                        <span>SOS</span>
+                    </button>
+                    <p class="mt-2" style="color: var(--text-secondary);">
+                        This will immediately alert your caregiver and emergency services
+                    </p>
+                </div>
+            </div>
+
+            <!-- Quick Actions Grid -->
+            <div class="grid grid-2 mb-3">
+                <!-- Medication Reminder Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">💊 Medication Reminders</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="medicationList">
+                            <p>Loading medications...</p>
+                        </div>
+                        <a href="medication.html" class="btn btn-primary btn-block mt-2">
+                            <span class="btn-icon">📋</span>
+                            View All Medications
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Daily Check-in Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">✅ Daily Check-in</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="checkInStatus">
+                            <p>Loading check-in status...</p>
+                        </div>
+                        <a href="daily-checkin.html" class="btn btn-success btn-block mt-2">
+                            <span class="btn-icon">✓</span>
+                            Complete Check-in
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Food Ordering Card -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h3 class="card-title">🍽️ Today's Meal</h3>
+                </div>
+                <div class="card-body">
+                    <div id="todayMeal">
+                        <p>No meal ordered for today yet.</p>
+                    </div>
+                    <a href="food-order.html" class="btn btn-primary btn-block mt-2">
+                        <span class="btn-icon">🍽️</span>
+                        Order Food
+                    </a>
+                </div>
+            </div>
+
+            <!-- Health Status Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">❤️ Health Status</h3>
+                </div>
+                <div class="card-body">
+                    <div class="stat-card">
+                        <div class="stat-icon">❤️</div>
+                        <div class="stat-value" id="healthStatus">Stable</div>
+                        <div class="stat-label">Current Health Status</div>
+                    </div>
+                    <p class="mt-2">Your caregiver will check your vitals regularly. Keep your check-ins updated!</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="elderly-care-system.js"></script>
+    <script>
+        // Check authentication
+        if (!Auth.requireAuth('elder')) {
+            // Redirect handled by requireAuth
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', () => {
+            const user = DataManager.getCurrentUser();
+            const data = DataManager.getData();
+            const elder = data.elders.find(e => e.id === user.id);
+
+            if (elder) {
+                // Set elder name
+                document.getElementById('elderName').textContent = elder.name;
+
+                // Set current date
+                document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+
+                // Load medications
+                loadMedications(elder);
+
+                // Load check-in status
+                loadCheckInStatus(elder);
+
+                // Load today's meal
+                loadTodayMeal(elder.id);
+
+                // Set health status
+                document.getElementById('healthStatus').textContent = elder.healthStatus || 'Stable';
+            }
+        });
+
+        // Load medications
+        function loadMedications(elder) {
+            const container = document.getElementById('medicationList');
+            if (!elder.medications || elder.medications.length === 0) {
+                container.innerHTML = '<p>No medications scheduled.</p>';
+                return;
+            }
+
+            const today = new Date();
+            const currentTime = today.getHours() * 100 + today.getMinutes();
+            const upcoming = elder.medications
+                .filter(m => !m.taken)
+                .sort((a, b) => {
+                    const timeA = parseInt(a.time.replace(':', ''));
+                    const timeB = parseInt(b.time.replace(':', ''));
+                    return timeA - timeB;
+                })
+                .slice(0, 3);
+
+            if (upcoming.length === 0) {
+                container.innerHTML = '<p class="badge badge-success">All medications taken today! ✓</p>';
+            } else {
+                container.innerHTML = upcoming.map(med => `
+                    <div style="padding: var(--spacing-sm); background: var(--bg-primary); border-radius: var(--radius-md); margin-bottom: var(--spacing-xs);">
+                        <strong>${med.name}</strong><br>
+                        <small>⏰ ${med.time}</small>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Load check-in status
+        function loadCheckInStatus(elder) {
+            const container = document.getElementById('checkInStatus');
+            const today = new Date().toISOString().split('T')[0];
+            
+            if (elder.dailyCheckIn && elder.dailyCheckIn.date === today) {
+                container.innerHTML = `
+                    <p class="badge badge-success">✓ Check-in completed today</p>
+                    <p><strong>Status:</strong> ${elder.dailyCheckIn.status}</p>
+                `;
+            } else {
+                container.innerHTML = '<p class="badge badge-warning">⚠ Not checked in today</p>';
+            }
+        }
+
+        // Load today's meal
+        function loadTodayMeal(elderId) {
+            const container = document.getElementById('todayMeal');
+            const today = new Date().toISOString().split('T')[0];
+            const orders = DataManager.getFoodOrdersForDate(today);
+            const todayOrder = orders.find(o => o.elderId === elderId);
+
+            if (todayOrder) {
+                container.innerHTML = `
+                    <p><strong>Order Status:</strong> <span class="badge badge-info">${todayOrder.status}</span></p>
+                    <p><strong>Items:</strong> ${todayOrder.items.map(i => i.name).join(', ')}</p>
+                `;
+            } else {
+                container.innerHTML = '<p>No meal ordered for today. Click below to order!</p>';
+            }
+        }
+
+        // Trigger SOS
+        function triggerSOS() {
+            if (!confirm('Are you sure you want to trigger an emergency SOS alert?')) {
+                return;
+            }
+
+            const user = DataManager.getCurrentUser();
+            const emergency = DataManager.addEmergency(user.id, 'SOS');
+            
+            UIUtils.showAlert('SOS Alert Sent! Help is on the way.', 'danger', 5000);
+            
+            // Redirect to SOS tracking page
+            setTimeout(() => {
+                window.location.href = 'sos-tracking.html';
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
+
